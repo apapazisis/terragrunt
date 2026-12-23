@@ -9,7 +9,7 @@ Working with terragrunt
 ```
 root.hcl                        # remote state (S3) + AWS provider, κοινά για όλα
 modules/                        # Terraform modules (resources)
-  vpc/                          #   VPC, subnets, IGW, NAT, route tables
+  vpc/                          #   VPC, subnets, IGW, route tables (χωρίς NAT)
   lambda/                       #   γενικό: function, IAM role, log group, security group
 src/
   hello/handler.py              # κώδικας της Lambda "hello"
@@ -18,7 +18,7 @@ _envcommon/                     # κλήσεις των modules, κοινές γ
   lambda-hello.hcl              #   modules/lambda + src/hello, μέσα στο VPC (dependency)
 environments/
   dev/                          # το ίδιο για stage/ και prod/
-    env.hcl                     # environment, account ID, VPC CIDR, NAT
+    env.hcl                     # environment, account ID, VPC CIDR
     eu-central-1/
       region.hcl                # region + availability zones
       vpc/terragrunt.hcl        # unit: VPC
@@ -27,14 +27,17 @@ environments/
 
 ## Environments
 
-| Environment | VPC CIDR       | NAT gateways          |
-|-------------|----------------|-----------------------|
-| dev         | `10.10.0.0/16` | 1 (για όλες τις AZs)  |
-| stage       | `10.20.0.0/16` | 1 (για όλες τις AZs)  |
-| prod        | `10.30.0.0/16` | 3 (ένας ανά AZ)       |
+| Environment | VPC CIDR       |
+|-------------|----------------|
+| dev         | `10.10.0.0/16` |
+| stage       | `10.20.0.0/16` |
+| prod        | `10.30.0.0/16` |
 
 Τα CIDR δεν επικαλύπτονται, ώστε τα VPC να μπορούν να συνδεθούν μεταξύ τους
 (peering / Transit Gateway) αργότερα.
+
+Δεν υπάρχει NAT gateway: τα private subnets (και η Lambda μέσα σε αυτά) δεν έχουν
+πρόσβαση στο internet. Για πρόσβαση σε AWS υπηρεσίες από εκεί χρειάζονται VPC endpoints.
 
 ## Χρήση
 
@@ -42,7 +45,16 @@ environments/
    Αν όλα τα environments είναι στο ίδιο account, βάλε το ίδιο ID παντού.
 2. Βεβαιώσου ότι έχεις AWS credentials για το account του environment
    (π.χ. `export AWS_PROFILE=...`).
-3. Τρέξε:
+3. Μία φορά ανά account: δημιούργησε το S3 bucket για το state
+   (`<project>-tfstate-<account_id>-<region>`). Το Terragrunt 1.x δεν το φτιάχνει
+   αυτόματα:
+
+```bash
+cd environments/dev
+terragrunt backend bootstrap --all
+```
+
+4. Τρέξε:
 
 ```bash
 cd environments/dev/eu-central-1/vpc
@@ -56,9 +68,6 @@ terragrunt apply
 cd environments/dev
 terragrunt run --all plan
 ```
-
-Στο πρώτο run το Terragrunt προτείνει να δημιουργήσει το S3 bucket για το state
-(`terragrunt-tfstate-<account_id>-<region>`).
 
 ## Νέο environment ή region
 

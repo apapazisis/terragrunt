@@ -14,7 +14,8 @@ locals {
 }
 
 # Remote state in S3 with native S3 locking (no DynamoDB table needed).
-# Terragrunt creates the bucket on first run if it does not exist.
+# The bucket must exist before the first plan: create it once per account with
+# `terragrunt backend bootstrap --all` (or pass --backend-bootstrap to run).
 remote_state {
   backend = "s3"
 

@@ -32,13 +32,3 @@ output "private_route_table_ids" {
   description = "IDs of the private route tables, in the same order as azs."
   value       = [for az in var.azs : aws_route_table.private[az].id]
 }
-
-output "nat_gateway_ids" {
-  description = "IDs of the NAT gateways."
-  value       = [for az in local.nat_azs : aws_nat_gateway.this[az].id]
-}
-
-output "nat_public_ips" {
-  description = "Public IPs of the NAT gateways."
-  value       = [for az in local.nat_azs : aws_eip.nat[az].public_ip]
-}

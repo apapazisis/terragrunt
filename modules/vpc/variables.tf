@@ -56,18 +56,6 @@ variable "map_public_ip_on_launch" {
   default     = false
 }
 
-variable "enable_nat_gateway" {
-  description = "Create NAT gateway(s) so the private subnets have outbound internet access."
-  type        = bool
-  default     = true
-}
-
-variable "single_nat_gateway" {
-  description = "Use one NAT gateway for all AZs (cheaper) instead of one per AZ (highly available)."
-  type        = bool
-  default     = false
-}
-
 variable "tags" {
   description = "Extra tags for all resources."
   type        = map(string)

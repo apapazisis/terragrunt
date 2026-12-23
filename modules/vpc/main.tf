@@ -2,9 +2,6 @@ locals {
   # Key subnets by AZ so adding/removing an AZ does not recreate the others.
   public_subnets  = { for i, az in var.azs : az => var.public_subnets[i] }
   private_subnets = { for i, az in var.azs : az => var.private_subnets[i] }
-
-  # AZs that get a NAT gateway: none, only the first one, or all of them.
-  nat_azs = var.enable_nat_gateway ? (var.single_nat_gateway ? [var.azs[0]] : var.azs) : []
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -71,32 +68,8 @@ resource "aws_route_table_association" "public" {
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
-# NAT GATEWAYS: live in the public subnets
-# ---------------------------------------------------------------------------------------------------------------------
-
-resource "aws_eip" "nat" {
-  for_each = toset(local.nat_azs)
-
-  domain = "vpc"
-
-  tags = merge(var.tags, { Name = "${var.name}-nat-${each.key}" })
-
-  depends_on = [aws_internet_gateway.this]
-}
-
-resource "aws_nat_gateway" "this" {
-  for_each = toset(local.nat_azs)
-
-  allocation_id = aws_eip.nat[each.key].id
-  subnet_id     = aws_subnet.public[each.key].id
-
-  tags = merge(var.tags, { Name = "${var.name}-nat-${each.key}" })
-
-  depends_on = [aws_internet_gateway.this]
-}
-
-# ---------------------------------------------------------------------------------------------------------------------
-# PRIVATE SUBNETS: one route table per AZ, routed to a NAT gateway (if enabled)
+# PRIVATE SUBNETS: no route to the internet (no NAT). Traffic stays inside the VPC.
+# One route table per AZ, so per-AZ routes (e.g. VPC endpoints, a NAT later) can be added without changes here.
 # ---------------------------------------------------------------------------------------------------------------------
 
 resource "aws_subnet" "private" {
@@ -118,14 +91,6 @@ resource "aws_route_table" "private" {
   vpc_id = aws_vpc.this.id
 
   tags = merge(var.tags, { Name = "${var.name}-private-${each.key}" })
-}
-
-resource "aws_route" "private_nat" {
-  for_each = var.enable_nat_gateway ? local.private_subnets : {}
-
-  route_table_id         = aws_route_table.private[each.key].id
-  destination_cidr_block = "0.0.0.0/0"
-  nat_gateway_id         = aws_nat_gateway.this[var.single_nat_gateway ? var.azs[0] : each.key].id
 }
 
 resource "aws_route_table_association" "private" {

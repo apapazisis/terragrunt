@@ -32,8 +32,4 @@ inputs = {
 
   enable_dns_support   = true
   enable_dns_hostnames = true
-
-  # NAT gateway so private subnets have outbound internet access.
-  enable_nat_gateway = true
-  single_nat_gateway = local.env_vars.locals.single_nat_gateway
 }
